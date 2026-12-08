@@ -1,0 +1,75 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui_character_selection.gd" id="1_script"]
+
+[node name="CharacterSelection" type="Control" instanced_from="&"]
+script = ExtResource("1_script")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+anchor_right = false
+anchor_bottom = false
+offset_right = 0
+offset_bottom = 0
+
+[node name="Title" type="Label" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 20
+offset_right = 0
+offset_bottom = 0
+text = "Choose Your Class"
+
+[node name="ArcherButton" type="Button" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 60
+offset_right = 0
+offset_bottom = 0
+text = "1. Archer"
+
+[node name="SwordsmanButton" type="Button" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 90
+offset_right = 0
+offset_bottom = 0
+text = "2. Swordsman"
+
+[node name="SpearmanButton" type="Button" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 120
+offset_right = 0
+offset_bottom = 0
+text = "3. Spearman"
+
+[node name="NinjaButton" type="Button" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 150
+offset_right = 0
+offset_bottom = 0
+text = "4. Ninja   [LOCKED]"
+
+[node name="AxemanButton" type="Button" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 180
+offset_right = 0
+offset_bottom = 0
+text = "5. Axeman   [LOCKED]"
+
+[node name="WizardButton" type="Button" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 210
+offset_right = 0
+offset_bottom = 0
+text = "6. Wizard   [LOCKED]"
+
+[node name="ForestChildButton" type="Button" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 240
+offset_right = 0
+offset_bottom = 0
+text = "7. Forest Child   [LOCKED]"
+
+[node name="DragonKidButton" type="Button" parent="VBoxContainer"]
+offset_left = 0
+offset_top = 270
+offset_right = 0
+offset_bottom = 0
+text = "8. Dragon Kid   [LOCKED]"
