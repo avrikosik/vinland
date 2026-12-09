@@ -2,9 +2,9 @@ extends Control
 class_name MainMenuUI
 
 const SETTINGS_PATH: String = "user://settings.cfg"
-const SAVE_PATH: String = "user://save.cfg"
 const GAME_SCENE: String = "res://vinland_3d.tscn"
-const CHARACTER_SELECTION_SCENE: String = "res://ui_character_selection.tscn"
+const PLOT_SELECTION_SCENE: String = "res://ui_plot_selection.tscn"
+const PLOT_TWIST_SCENE: String = "res://ui_plot_twist.tscn"
 
 @onready var _center: CenterContainer = $Center
 @onready var _settings_panel: PanelContainer = $SettingsPanel
@@ -74,26 +74,20 @@ func _on_sensitivity_changed(value: float) -> void:
 	_save_setting("mouse", "sensitivity", value)
 
 func _on_play_pressed() -> void:
-	if has_player_account():
-		print("Player has account - starting game...")
-		enter_game()
-	else:
-		print("New player - showing character selection...")
-		get_tree().change_scene_to_file(CHARACTER_SELECTION_SCENE)
+	# PLAY always goes to plot selection first. If a class was already chosen,
+	# the plot screen continues straight into the game with that class.
+	print("PLAY - choosing plot...")
+	get_tree().change_scene_to_file(PLOT_SELECTION_SCENE)
 
 func _on_plot_twist_pressed() -> void:
-	var current: bool = false
-	if Engine.has_meta("plot_twist"):
-		current = bool(Engine.get_meta("plot_twist"))
-	Engine.set_meta("plot_twist", not current)
-	_update_twist_status()
-	print("Plot Twist ", "ON - the storm comes for Vinland" if not current else "OFF")
+	# PLOT TWIST adds a brand new storyline (max 5, delete old ones to add more).
+	print("Opening Plot Twist - add a new storyline...")
+	get_tree().change_scene_to_file(PLOT_TWIST_SCENE)
 
 func _update_twist_status() -> void:
-	var on: bool = false
-	if Engine.has_meta("plot_twist"):
-		on = bool(Engine.get_meta("plot_twist"))
-	_twist_status.text = "Plot Twist: ON - the storm comes for Vinland" if on else "Plot Twist: OFF"
+	var plot: Dictionary = GameState.selected_plot()
+	var plots: Array = GameState.get_plots()
+	_twist_status.text = "Current plot: %s (%s)  •  %d/%d" % [str(plot.get("name", "The Old Saga")), GameState.twist_label(str(plot.get("twist", "clear"))), plots.size(), GameState.MAX_PLOTS]
 
 func _on_settings_pressed() -> void:
 	_center.visible = false
@@ -107,10 +101,7 @@ func _on_quit_pressed() -> void:
 	get_tree().quit()
 
 func has_player_account() -> bool:
-	var save: ConfigFile = ConfigFile.new()
-	if save.load(SAVE_PATH) != OK:
-		return false
-	return String(save.get_value("player", "chosen_class", "")) != ""
+	return GameState.get_chosen_class() != ""
 
 func enter_game() -> void:
 	get_tree().change_scene_to_file(GAME_SCENE)

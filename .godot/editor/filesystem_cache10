@@ -1,16 +1,22 @@
 78098b89c88a74ebe8c20117b8754620
-::res://::1796785006
+::res://::1796787122
 player.gd::GDScript::823136850836337102::1794449668::0::1::::VinlandPlayer<>CharacterBody3D<><>0<>0<><>::
 player.tscn::PackedScene::-1::1792724756::0::1::::<><><>0<>0<><>::res://player.gd
-ui_character_selection.gd::GDScript::5631336341378152719::1794450375::0::1::::CharacterSelectionUI<>Control<><>0<>0<><>::
-ui_character_selection.tscn::PackedScene::-1::1794450370::0::1::::<><><>0<>0<><>::res://ui_character_selection.gd
-ui_main_menu.gd::GDScript::5461211750832094438::1796696344::0::1::::MainMenuUI<>Control<><>0<>0<><>::
-ui_main_menu.tscn::PackedScene::-1::1794540352::0::1::::<><><>0<>0<><>::res://ui_main_menu.gd
+game_state.gd::GDScript::697358278090700594::1796786794::0::1::::GameState<>RefCounted<><>0<>0<><>::
+ui_plot_selection.tscn::PackedScene::-1::1796786933::0::1::::<><><>0<>0<><>::res://ui_plot_selection.gd<>res://assets/generated/vinland_menu_background.png
+ui_plot_twist.gd::GDScript::755406947826668505::1796786817::0::1::::PlotTwistUI<>Control<><>0<>0<><>::
+ui_plot_selection.gd::GDScript::1938505162460080514::1796786933::0::1::::PlotSelectionUI<>Control<><>0<>0<><>::
+ui_plot_twist.tscn::PackedScene::-1::1796786817::0::1::::<><><>0<>0<><>::res://ui_plot_twist.gd<>res://assets/generated/vinland_menu_background.png
+ui_character_selection.gd::GDScript::5631336341378152719::1796786837::0::1::::CharacterSelectionUI<>Control<><>0<>0<><>::
+ui_character_selection.tscn::PackedScene::-1::1796785209::0::1::::<><><>0<>0<><>::res://ui_character_selection.gd<>res://assets/generated/vinland_menu_background.png
+ui_main_menu.gd::GDScript::5461211750832094438::1796786836::0::1::::MainMenuUI<>Control<><>0<>0<><>::
+ui_main_menu.tscn::PackedScene::-1::1796785208::0::1::::<><><>0<>0<><>::res://ui_main_menu.gd<>res://assets/generated/vinland_menu_background.png
 ui_menu.gd::GDScript::6097907858487633534::1794450400::0::1::::MenuSystem<>Control<><>0<>0<><>::
-vinland_3d.gd::GDScript::3897254663513588588::1792726625::0::1::::VinlandWorld<>Node3D<><>0<>0<><>::
+vinland_3d.gd::GDScript::3897254663513588588::1796786836::0::1::::VinlandWorld<>Node3D<><>0<>0<><>::
 vinland_3d.tscn::PackedScene::-1::1792724432::0::1::::<><><>0<>0<><>::res://vinland_3d.gd
+Снимок экрана — 2026-12-09 в 09.31.57.png::CompressedTexture2D::4942941259857560066::1796787122::1796787123::1::::<><><>0<>0<>5015af2cc6f4a70e511917d24d4144c0<>res://.godot/imported/Снимок экрана — 2026-12-09 в 09.31.57.png-ea46ccf92ff9181358cce0de520b873e.ctex::
 ::res://addons/::1796785000
-::res://addons/ziva_agent/::1796784816
+::res://addons/ziva_agent/::1796785006
 icon.svg::CompressedTexture2D::5020755748098078411::1796784816::1796785006::1::::<><><>0<>0<>ed7fc16c784a64ca9629b026174b4699<>res://.godot/imported/icon.svg-092e97b879f73eb599fff18ea13f23cb.ctex::
 LICENSE.md::TextFile::-1::1796784816::0::1::::<><><>0<>0<><>::
 manifest.json::JSON::-1::1796784816::0::1::::<><><>0<>0<><>::
@@ -23,5 +29,5 @@ ziva_agent.gdextension::GDExtension::4529844308398739034::1796784816::0::1::::<>
 first_person_right_hand.png::CompressedTexture2D::7287098731429600953::1792724696::1792724696::1::::<><><>0<>0<>841708914a38e9dfdf16b13423c0954f<>res://.godot/imported/first_person_right_hand.png-1647dfc62952fa5f84cd68575ecfaf03.ctex::
 vinland_castle_landscape.png::CompressedTexture2D::5581643872293014540::1792724239::1792724239::1::::<><><>0<>0<>abecb1d782e92759d17210751d9e531c<>res://.godot/imported/vinland_castle_landscape.png-ec6f05400ecb7169cbbc93c4c789a254.ctex::
 vinland_menu_background.png::CompressedTexture2D::835593256317147923::1794539579::1794539579::1::::<><><>0<>0<>22d755ed657697389e46b76ae5c09be4<>res://.godot/imported/vinland_menu_background.png-9cf0a8db7748cf017c131c594a26d514.ctex::
-::res://res:/::1796697717
+::res://res:/::0
 ::res://res:/ui/::0

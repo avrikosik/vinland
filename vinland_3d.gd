@@ -8,31 +8,94 @@ const OWN_HOME_SIZE: Vector2 = Vector2(6.4, 5.4)
 func _ready() -> void:
 	_build_world()
 	_spawn_player()
-	if Engine.has_meta("plot_twist") and bool(Engine.get_meta("plot_twist")):
-		_apply_plot_twist()
+	_apply_selected_twist()
 
-func _apply_plot_twist() -> void:
-	print("PLOT TWIST ACTIVE: storm over Vinland!")
+func _apply_selected_twist() -> void:
+	var plot: Dictionary = GameState.selected_plot()
+	var twist_id: String = str(plot.get("twist", "clear"))
+	var plot_name: String = str(plot.get("name", "The Old Saga"))
+	# Backwards compatibility with the old storm toggle.
+	if twist_id == "clear" and Engine.has_meta("plot_twist") and bool(Engine.get_meta("plot_twist")):
+		twist_id = "storm"
+	if twist_id == "clear":
+		print("Plot: ", plot_name, " (clear sky)")
+		return
+	print("PLOT TWIST ACTIVE: ", plot_name, " - ", GameState.twist_label(twist_id))
+	match twist_id:
+		"storm":
+			_apply_storm_twist()
+		"blood_moon":
+			_apply_blood_moon_twist()
+		"winter":
+			_apply_winter_twist()
+		"dragon":
+			_apply_dragon_twist()
+		_:
+			pass
+
+func _set_sun(energy: float, color: Color) -> void:
 	var sun: DirectionalLight3D = get_node_or_null("Northern sunlight") as DirectionalLight3D
 	if sun != null:
-		sun.light_energy = 0.4
-		sun.light_color = Color(0.55, 0.65, 0.85)
+		sun.light_energy = energy
+		sun.light_color = color
+
+func _set_atmosphere(ambient_energy: float, ambient_color: Color, fog_enabled: bool, fog_color: Color, fog_density: float, sky_top: Color, sky_horizon: Color, ground_bottom: Color, ground_horizon: Color) -> void:
 	for child: Node in get_children():
 		var world_env: WorldEnvironment = child as WorldEnvironment
 		if world_env != null and world_env.environment != null:
 			var env: Environment = world_env.environment
-			env.ambient_light_energy = 0.3
-			env.ambient_light_color = Color(0.3, 0.35, 0.45)
-			env.fog_enabled = true
-			env.fog_light_color = Color(0.25, 0.3, 0.4)
-			env.fog_density = 0.015
+			env.ambient_light_energy = ambient_energy
+			env.ambient_light_color = ambient_color
+			env.fog_enabled = fog_enabled
+			env.fog_light_color = fog_color
+			env.fog_density = fog_density
 			if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 				var sky_mat: ProceduralSkyMaterial = env.sky.sky_material as ProceduralSkyMaterial
-				sky_mat.sky_top_color = Color(0.05, 0.08, 0.15)
-				sky_mat.sky_horizon_color = Color(0.25, 0.3, 0.42)
-				sky_mat.ground_bottom_color = Color(0.04, 0.06, 0.08)
-				sky_mat.ground_horizon_color = Color(0.18, 0.22, 0.3)
+				sky_mat.sky_top_color = sky_top
+				sky_mat.sky_horizon_color = sky_horizon
+				sky_mat.ground_bottom_color = ground_bottom
+				sky_mat.ground_horizon_color = ground_horizon
 			break
+
+func _apply_storm_twist() -> void:
+	_set_sun(0.4, Color(0.55, 0.65, 0.85))
+	_set_atmosphere(0.3, Color(0.3, 0.35, 0.45), true, Color(0.25, 0.3, 0.4), 0.015, Color(0.05, 0.08, 0.15), Color(0.25, 0.3, 0.42), Color(0.04, 0.06, 0.08), Color(0.18, 0.22, 0.3))
+
+func _apply_blood_moon_twist() -> void:
+	_set_sun(0.35, Color(0.9, 0.3, 0.22))
+	_set_atmosphere(0.28, Color(0.42, 0.18, 0.16), true, Color(0.3, 0.12, 0.1), 0.012, Color(0.08, 0.02, 0.05), Color(0.45, 0.12, 0.1), Color(0.05, 0.02, 0.03), Color(0.25, 0.08, 0.08))
+	_add_glowing_moon(Color(0.9, 0.15, 0.1))
+
+func _apply_winter_twist() -> void:
+	_set_sun(0.85, Color(0.85, 0.9, 1.0))
+	_set_atmosphere(0.75, Color(0.65, 0.72, 0.85), true, Color(0.82, 0.87, 0.94), 0.02, Color(0.35, 0.45, 0.62), Color(0.85, 0.89, 0.95), Color(0.5, 0.55, 0.62), Color(0.78, 0.83, 0.9))
+	var snow_mat: StandardMaterial3D = _mat(Color(0.86, 0.9, 0.95), 0.95)
+	for node_name: String in ["Ground", "Village plaza"]:
+		var node: Node = get_node_or_null(node_name)
+		var mesh_instance: MeshInstance3D = node as MeshInstance3D
+		if mesh_instance != null:
+			mesh_instance.material_override = snow_mat
+
+func _apply_dragon_twist() -> void:
+	_set_sun(1.1, Color(1.0, 0.5, 0.25))
+	_set_atmosphere(0.4, Color(0.55, 0.3, 0.18), true, Color(0.45, 0.22, 0.12), 0.01, Color(0.18, 0.05, 0.04), Color(0.85, 0.35, 0.12), Color(0.1, 0.04, 0.03), Color(0.4, 0.18, 0.1))
+
+func _add_glowing_moon(color: Color) -> void:
+	var moon: MeshInstance3D = MeshInstance3D.new()
+	moon.name = "Blood moon"
+	var mesh: SphereMesh = SphereMesh.new()
+	mesh.radius = 5.0
+	mesh.height = 10.0
+	moon.mesh = mesh
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	moon.material_override = mat
+	moon.position = Vector3(25, 38, -70)
+	add_child(moon)
 
 func _spawn_player() -> void:
 	var player_scene: PackedScene = load("res://player.tscn")
@@ -300,6 +363,14 @@ func _build_world() -> void:
 		[Vector2(-18, -18), 5.5, 5.0, 3.0],
 		[Vector2(18, -18), 5.5, 5.0, 3.0],
 		[Vector2(14, 18), 6.0, 5.0, 3.0],
+		[Vector2(-20, -2), 5.5, 4.8, 2.9],
+		[Vector2(20, -2), 5.5, 4.8, 2.9],
+		[Vector2(0, -20), 6.0, 5.0, 3.0],
+		[Vector2(-6, 19.5), 5.5, 4.8, 2.9],
+		[Vector2(7, 19), 6.0, 5.0, 3.0],
+		[Vector2(21, 14), 5.5, 4.8, 2.9],
+		[Vector2(-21, -13), 5.0, 4.4, 2.8],
+		[Vector2(21, -13), 5.0, 4.4, 2.8],
 	]
 	for entry: Array in closed_houses:
 		var c: Vector2 = entry[0] as Vector2
@@ -323,7 +394,7 @@ func _build_world() -> void:
 	_box(self, "Crate", Vector3(13, 0.4, 12.5), Vector3(0.8, 0.8, 0.8), wood)
 
 	# Trees: a few inside the village corners, forest outside the walls.
-	var village_trees: Array[Vector3] = [Vector3(-22, 0, -21), Vector3(22, 0, 20), Vector3(-22, 0, 12), Vector3(21, 0, -13)]
+	var village_trees: Array[Vector3] = [Vector3(-22, 0, -21), Vector3(23, 0, 22), Vector3(-22, 0, 12), Vector3(16, 0, 23), Vector3(12, 0, -21)]
 	for tp: Vector3 in village_trees:
 		_tree(self, tp, 5.0, wood, pine)
 	for i: int in range(46):

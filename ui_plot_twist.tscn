@@ -1,0 +1,100 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui_plot_twist.gd" id="1_twist"]
+[ext_resource type="Texture2D" path="res://assets/generated/vinland_menu_background.png" id="2_bg"]
+
+[node name="PlotTwist" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_twist")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+texture = ExtResource("2_bg")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.015, 0.02, 0.05, 0.5)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
+theme_override_font_sizes/font_size = 44
+text = "PLOT TWIST"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Add a new storyline. Maximum 5 plots — delete an old one to add more."
+horizontal_alignment = 1
+
+[node name="NameEdit" type="LineEdit" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(460, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+placeholder_text = "Name of the new plot (optional)"
+
+[node name="TwistOption" type="OptionButton" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(460, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="AddButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(460, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "ADD PLOT"
+
+[node name="StatusLabel" type="Label" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = " "
+horizontal_alignment = 1
+
+[node name="PlotsTitle" type="Label" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
+theme_override_font_sizes/font_size = 26
+text = "YOUR PLOTS (1/5)"
+horizontal_alignment = 1
+
+[node name="PlotsList" type="VBoxContainer" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(460, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "BACK"
