@@ -1,0 +1,5 @@
+res://ui_main_menu.tscn
+res://ui_character_selection.tscn
+res://ui_character_selection.gd
+res://ui_main_menu.gd
+res://vinland_3d.gd

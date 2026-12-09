@@ -1,75 +1,108 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://ui_character_selection.gd" id="1_script"]
+[ext_resource type="Script" path="res://ui_character_selection.gd" id="1_char"]
+[ext_resource type="Texture2D" path="res://assets/generated/vinland_menu_background.png" id="2_bg"]
 
-[node name="CharacterSelection" type="Control" instanced_from="&"]
-script = ExtResource("1_script")
+[node name="CharacterSelection" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_char")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
-anchor_right = false
-anchor_bottom = false
-offset_right = 0
-offset_bottom = 0
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+texture = ExtResource("2_bg")
 
-[node name="Title" type="Label" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 20
-offset_right = 0
-offset_bottom = 0
-text = "Choose Your Class"
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.015, 0.02, 0.05, 0.5)
 
-[node name="ArcherButton" type="Button" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 60
-offset_right = 0
-offset_bottom = 0
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.76, 1)
+theme_override_font_sizes/font_size = 44
+text = "CHOOSE YOUR CLASS"
+horizontal_alignment = 1
+
+[node name="ArcherButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "1. Archer"
 
-[node name="SwordsmanButton" type="Button" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 90
-offset_right = 0
-offset_bottom = 0
+[node name="SwordsmanButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "2. Swordsman"
 
-[node name="SpearmanButton" type="Button" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 120
-offset_right = 0
-offset_bottom = 0
+[node name="SpearmanButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "3. Spearman"
 
-[node name="NinjaButton" type="Button" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 150
-offset_right = 0
-offset_bottom = 0
+[node name="NinjaButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "4. Ninja   [LOCKED]"
 
-[node name="AxemanButton" type="Button" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 180
-offset_right = 0
-offset_bottom = 0
+[node name="AxemanButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "5. Axeman   [LOCKED]"
 
-[node name="WizardButton" type="Button" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 210
-offset_right = 0
-offset_bottom = 0
+[node name="WizardButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "6. Wizard   [LOCKED]"
 
-[node name="ForestChildButton" type="Button" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 240
-offset_right = 0
-offset_bottom = 0
+[node name="ForestChildButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "7. Forest Child   [LOCKED]"
 
-[node name="DragonKidButton" type="Button" parent="VBoxContainer"]
-offset_left = 0
-offset_top = 270
-offset_right = 0
-offset_bottom = 0
+[node name="DragonKidButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "8. Dragon Kid   [LOCKED]"
+
+[node name="BackButton" type="Button" parent="Center/VBoxContainer"]
+custom_minimum_size = Vector2(380, 54)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "BACK"

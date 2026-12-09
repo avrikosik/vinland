@@ -1,19 +1,49 @@
 extends Node3D
 class_name VinlandWorld
 
+const WALL_HALF: float = 26.0
+const OWN_HOME_CENTER: Vector2 = Vector2(-15.0, 17.0)
+const OWN_HOME_SIZE: Vector2 = Vector2(6.4, 5.4)
+
 func _ready() -> void:
 	_build_world()
 	_spawn_player()
+	if Engine.has_meta("plot_twist") and bool(Engine.get_meta("plot_twist")):
+		_apply_plot_twist()
+
+func _apply_plot_twist() -> void:
+	print("PLOT TWIST ACTIVE: storm over Vinland!")
+	var sun: DirectionalLight3D = get_node_or_null("Northern sunlight") as DirectionalLight3D
+	if sun != null:
+		sun.light_energy = 0.4
+		sun.light_color = Color(0.55, 0.65, 0.85)
+	for child: Node in get_children():
+		var world_env: WorldEnvironment = child as WorldEnvironment
+		if world_env != null and world_env.environment != null:
+			var env: Environment = world_env.environment
+			env.ambient_light_energy = 0.3
+			env.ambient_light_color = Color(0.3, 0.35, 0.45)
+			env.fog_enabled = true
+			env.fog_light_color = Color(0.25, 0.3, 0.4)
+			env.fog_density = 0.015
+			if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
+				var sky_mat: ProceduralSkyMaterial = env.sky.sky_material as ProceduralSkyMaterial
+				sky_mat.sky_top_color = Color(0.05, 0.08, 0.15)
+				sky_mat.sky_horizon_color = Color(0.25, 0.3, 0.42)
+				sky_mat.ground_bottom_color = Color(0.04, 0.06, 0.08)
+				sky_mat.ground_horizon_color = Color(0.18, 0.22, 0.3)
+			break
 
 func _spawn_player() -> void:
 	var player_scene: PackedScene = load("res://player.tscn")
 	var player: Node3D = player_scene.instantiate() as Node3D
 	player.name = "Player"
-	player.position = Vector3(0, 0.2, 28)
+	# Spawn inside your own old house, facing the door (toward the village center).
+	var forward2: Vector2 = (Vector2.ZERO - OWN_HOME_CENTER).normalized()
+	var spawn: Vector3 = Vector3(OWN_HOME_CENTER.x, 0.25, OWN_HOME_CENTER.y) - Vector3(forward2.x, 0.0, forward2.y) * 0.8
+	player.position = spawn
+	player.rotation.y = atan2(-forward2.x, -forward2.y)
 	add_child(player)
-	var old_camera: Camera3D = get_node_or_null("Valley overlook") as Camera3D
-	if old_camera != null:
-		old_camera.current = false
 
 func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
@@ -21,7 +51,7 @@ func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
 	material.roughness = roughness
 	return material
 
-func _box(parent: Node3D, object_name: String, object_position: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+func _box(parent: Node3D, object_name: String, object_position: Vector3, size: Vector3, material: Material, collide: bool = true, rot_y: float = 0.0) -> MeshInstance3D:
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.name = object_name
 	var mesh: BoxMesh = BoxMesh.new()
@@ -29,20 +59,22 @@ func _box(parent: Node3D, object_name: String, object_position: Vector3, size: V
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = object_position
+	instance.rotation.y = rot_y
 	parent.add_child(instance)
-	if object_name == "Endless green valley" or object_name not in ["Broad fjord", "Castle approach path", "Open gateway clearance"] and not object_name.begins_with("North battlement") and not object_name.begins_with("South battlement") and not object_name.begins_with("East battlement") and not object_name.begins_with("West battlement"): 
-		var obstacle: StaticBody3D = StaticBody3D.new()
-		obstacle.name = "Walkable ground Collision" if object_name == "Endless green valley" else "%s Collision" % object_name
-		obstacle.position = object_position
-		var obstacle_shape: CollisionShape3D = CollisionShape3D.new()
+	if collide:
+		var body: StaticBody3D = StaticBody3D.new()
+		body.name = "%s Collision" % object_name
+		body.position = object_position
+		body.rotation.y = rot_y
+		var shape_node: CollisionShape3D = CollisionShape3D.new()
 		var box_shape: BoxShape3D = BoxShape3D.new()
 		box_shape.size = size
-		obstacle_shape.shape = box_shape
-		obstacle.add_child(obstacle_shape)
-		parent.add_child(obstacle)
+		shape_node.shape = box_shape
+		body.add_child(shape_node)
+		parent.add_child(body)
 	return instance
 
-func _cylinder(parent: Node3D, object_name: String, object_position: Vector3, radius: float, height: float, material: Material, radial_segments: int = 12, top_radius: float = -1.0) -> MeshInstance3D:
+func _cylinder(parent: Node3D, object_name: String, object_position: Vector3, radius: float, height: float, material: Material, radial_segments: int = 12, top_radius: float = -1.0, collide: bool = true) -> MeshInstance3D:
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.name = object_name
 	var mesh: CylinderMesh = CylinderMesh.new()
@@ -53,163 +85,268 @@ func _cylinder(parent: Node3D, object_name: String, object_position: Vector3, ra
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = object_position
-	if object_name in ["Round watchtower", "Tower roof", "Keep turret", "Turret cap"]:
-		instance.position *= 1.65
-		instance.scale = Vector3.ONE * 1.65
-	if object_name in ["Round watchtower", "Tower roof", "Keep turret", "Turret cap"]:
-		var tower_body: StaticBody3D = StaticBody3D.new()
-		tower_body.name = "%s Collision" % object_name
-		tower_body.position = instance.position
-		var tower_collision: CollisionShape3D = CollisionShape3D.new()
-		var tower_shape: CylinderShape3D = CylinderShape3D.new()
-		tower_shape.radius = radius * 1.65
-		tower_shape.height = height * 1.65
-		tower_collision.shape = tower_shape
-		tower_body.add_child(tower_collision)
-		parent.add_child(tower_body)
-	if object_name == "Round watchtower":
-		var base_block: MeshInstance3D = MeshInstance3D.new()
-		base_block.name = "Tower grounded footing"
-		var base_mesh: BoxMesh = BoxMesh.new()
-		base_mesh.size = Vector3(9.5, 2.6, 9.5)
-		base_block.mesh = base_mesh
-		base_block.material_override = material
-		base_block.position = Vector3(object_position.x, -0.35, object_position.z)
-		parent.add_child(base_block)
-		var base_body: StaticBody3D = StaticBody3D.new()
-		base_body.name = "Tower footing collision"
-		base_body.position = base_block.position
-		var base_collision: CollisionShape3D = CollisionShape3D.new()
-		var base_shape: BoxShape3D = BoxShape3D.new()
-		base_shape.size = base_mesh.size
-		base_collision.shape = base_shape
-		base_body.add_child(base_collision)
-		parent.add_child(base_body)
 	parent.add_child(instance)
+	if collide:
+		var body: StaticBody3D = StaticBody3D.new()
+		body.name = "%s Collision" % object_name
+		body.position = object_position
+		var shape_node: CollisionShape3D = CollisionShape3D.new()
+		var cyl_shape: CylinderShape3D = CylinderShape3D.new()
+		cyl_shape.radius = radius
+		cyl_shape.height = height
+		shape_node.shape = cyl_shape
+		body.add_child(shape_node)
+		parent.add_child(body)
 	return instance
 
-func _sphere(parent: Node3D, object_name: String, object_position: Vector3, object_scale: Vector3, material: Material) -> MeshInstance3D:
+func _prism_roof(parent: Node3D, object_name: String, object_position: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.name = object_name
-	var mesh: SphereMesh = SphereMesh.new()
-	mesh.radius = 1.0
-	mesh.height = 2.0
+	var mesh: PrismMesh = PrismMesh.new()
+	mesh.size = size
+	mesh.left_to_right = 0.5
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = object_position
-	instance.scale = object_scale
 	parent.add_child(instance)
-	if object_name in ["Castle hill", "Fortress earth mound"]:
-		var mound_body: StaticBody3D = StaticBody3D.new()
-		mound_body.name = "%s Collision" % object_name
-		mound_body.position = object_position
-		mound_body.scale = object_scale
-		var mound_collision: CollisionShape3D = CollisionShape3D.new()
-		var mound_shape: SphereShape3D = SphereShape3D.new()
-		mound_shape.radius = 1.0
-		mound_collision.shape = mound_shape
-		mound_body.add_child(mound_collision)
-		parent.add_child(mound_body)
 	return instance
 
 func _tree(parent: Node3D, tree_position: Vector3, size: float, trunk: Material, leaves: Material) -> void:
 	_cylinder(parent, "Pine trunk", tree_position + Vector3(0, size * 0.32, 0), size * 0.09, size * 0.65, trunk, 7)
 	for tier: int in range(3):
 		var tier_height: float = size * (0.52 + tier * 0.22)
-		_cylinder(parent, "Evergreen crown", tree_position + Vector3(0, tier_height, 0), size * (0.39 - tier * 0.085), size * 0.68, leaves, 8, 0.02)
+		_cylinder(parent, "Evergreen crown", tree_position + Vector3(0, tier_height, 0), size * (0.39 - tier * 0.085), size * 0.68, leaves, 8, 0.02, false)
+
+func _create_house(center2: Vector2, width: float, depth: float, wall_h: float, enterable: bool) -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = "House" if enterable else "Closed house"
+	var forward2: Vector2 = (-center2).normalized()
+	root.position = Vector3(center2.x, 0.0, center2.y)
+	root.rotation.y = atan2(forward2.x, forward2.y)
+	add_child(root)
+
+	var wood: StandardMaterial3D = _mat(Color(0.42, 0.29, 0.17))
+	var wood_dark: StandardMaterial3D = _mat(Color(0.24, 0.16, 0.10))
+	var roof_mat: StandardMaterial3D = _mat(Color(0.30, 0.17, 0.12))
+	var floor_mat: StandardMaterial3D = _mat(Color(0.35, 0.25, 0.16))
+	var stone_mat: StandardMaterial3D = _mat(Color(0.45, 0.44, 0.40))
+	var dark_mat: StandardMaterial3D = _mat(Color(0.08, 0.07, 0.06))
+	var thickness: float = 0.3
+
+	# Floor (visual only; the ground below carries the player).
+	_box(root, "House floor", Vector3(0, 0.06, 0), Vector3(width, 0.12, depth), floor_mat, false)
+	if not enterable:
+		_box(root, "Stone footing", Vector3(0, 0.15, 0), Vector3(width + 0.3, 0.3, depth + 0.3), stone_mat, true)
+
+	# Back wall (-Z local) and side walls.
+	_box(root, "Back wall", Vector3(0, wall_h * 0.5, -depth * 0.5 + thickness * 0.5), Vector3(width, wall_h, thickness), wood)
+	_box(root, "Left wall", Vector3(-width * 0.5 + thickness * 0.5, wall_h * 0.5, 0), Vector3(thickness, wall_h, depth), wood)
+	_box(root, "Right wall", Vector3(width * 0.5 - thickness * 0.5, wall_h * 0.5, 0), Vector3(thickness, wall_h, depth), wood)
+
+	var front_z: float = depth * 0.5 - thickness * 0.5
+	if enterable:
+		# Front wall with a real doorway gap (1.5 wide, 2.4 high) + lintel above it.
+		var door_w: float = 1.5
+		var door_h: float = 2.4
+		var seg_w: float = (width - door_w) * 0.5
+		_box(root, "Front wall left", Vector3(-door_w * 0.5 - seg_w * 0.5, wall_h * 0.5, front_z), Vector3(seg_w, wall_h, thickness), wood)
+		_box(root, "Front wall right", Vector3(door_w * 0.5 + seg_w * 0.5, wall_h * 0.5, front_z), Vector3(seg_w, wall_h, thickness), wood)
+		_box(root, "Door lintel", Vector3(0, door_h + (wall_h - door_h) * 0.5, front_z), Vector3(door_w, wall_h - door_h, thickness), wood_dark)
+		# Open door panel folded flat against the inside front wall.
+		_box(root, "Open door", Vector3(-door_w * 0.5 - 0.75, 1.15, front_z - 0.28), Vector3(1.5, 2.3, 0.1), wood_dark, false)
+	else:
+		_box(root, "Front wall", Vector3(0, wall_h * 0.5, front_z), Vector3(width, wall_h, thickness), wood)
+		# Locked door panel: looks like a door, but the wall collision keeps you out.
+		_box(root, "Locked door", Vector3(0, 1.15, front_z + 0.22), Vector3(1.3, 2.3, 0.12), wood_dark, false)
+		_box(root, "Door step", Vector3(0, 0.09, front_z + 0.7), Vector3(1.8, 0.18, 0.8), stone_mat, false)
+
+	# Dark windows on the front wall.
+	_box(root, "Front window left", Vector3(-width * 0.28, 1.7, front_z + 0.18), Vector3(0.9, 0.9, 0.08), dark_mat, false)
+	_box(root, "Front window right", Vector3(width * 0.28, 1.7, front_z + 0.18), Vector3(0.9, 0.9, 0.08), dark_mat, false)
+
+	# Gabled roof.
+	var roof_h: float = 1.9
+	_prism_roof(root, "House roof", Vector3(0, wall_h + roof_h * 0.5 - 0.02, 0), Vector3(width + 1.0, roof_h, depth + 1.0), roof_mat)
+
+	if enterable:
+		# Your old home: simple furniture, a fireplace and warm lamplight.
+		_box(root, "Chimney", Vector3(width * 0.25, wall_h + 1.5, -depth * 0.2), Vector3(0.5, 1.4, 0.5), stone_mat, false)
+		_box(root, "Fireplace", Vector3(0, 0.85, -depth * 0.5 + 0.45), Vector3(1.5, 1.7, 0.5), stone_mat)
+		_box(root, "Fireplace opening", Vector3(0, 0.55, -depth * 0.5 + 0.72), Vector3(0.8, 0.8, 0.08), dark_mat, false)
+		var lamp: OmniLight3D = OmniLight3D.new()
+		lamp.name = "Hearth light"
+		lamp.position = Vector3(0, 2.1, -depth * 0.5 + 1.5)
+		lamp.light_color = Color(1.0, 0.72, 0.42)
+		lamp.light_energy = 1.6
+		lamp.omni_range = 8.0
+		root.add_child(lamp)
+		# Bed (back-left corner, clear of the door path).
+		_box(root, "Bed frame", Vector3(-width * 0.5 + 1.0, 0.32, -depth * 0.5 + 1.25), Vector3(1.2, 0.4, 2.1), wood_dark)
+		_box(root, "Bed mattress", Vector3(-width * 0.5 + 1.0, 0.62, -depth * 0.5 + 1.25), Vector3(1.1, 0.3, 2.0), _mat(Color(0.68, 0.62, 0.5)))
+		_box(root, "Bed pillow", Vector3(-width * 0.5 + 1.0, 0.8, -depth * 0.5 + 0.55), Vector3(0.8, 0.16, 0.5), _mat(Color(0.8, 0.75, 0.65)), false)
+		# Table and stool (back-right corner).
+		_box(root, "Table top", Vector3(width * 0.5 - 1.1, 0.95, -depth * 0.5 + 1.1), Vector3(1.5, 0.1, 0.95), wood)
+		_box(root, "Table leg", Vector3(width * 0.5 - 1.1, 0.47, -depth * 0.5 + 1.1), Vector3(0.25, 0.9, 0.25), wood_dark)
+		_box(root, "Stool", Vector3(width * 0.5 - 2.0, 0.3, -depth * 0.5 + 1.15), Vector3(0.45, 0.6, 0.45), wood_dark)
+		# Storage chest and a worn rug in the middle of the room.
+		_box(root, "Chest", Vector3(width * 0.5 - 0.55, 0.35, depth * 0.5 - 0.6), Vector3(1.0, 0.7, 0.6), wood_dark)
+		_box(root, "Rug", Vector3(0, 0.14, -0.4), Vector3(2.0, 0.04, 1.6), _mat(Color(0.45, 0.22, 0.16)), false)
+	return root
+
+func _build_castle() -> void:
+	var stone: StandardMaterial3D = _mat(Color(0.43, 0.43, 0.40))
+	var pale_stone: StandardMaterial3D = _mat(Color(0.59, 0.56, 0.48))
+	var roof_mat: StandardMaterial3D = _mat(Color(0.28, 0.16, 0.12))
+	var wood_dark: StandardMaterial3D = _mat(Color(0.20, 0.13, 0.08))
+	var window_mat: StandardMaterial3D = _mat(Color(0.10, 0.12, 0.20), 0.4)
+
+	_box(self, "Castle foundation", Vector3(0, 0.07, 0), Vector3(20, 0.15, 16), pale_stone, false)
+	_box(self, "Great keep", Vector3(0, 4.15, 0), Vector3(12, 8, 9), pale_stone)
+	_prism_roof(self, "Keep roof", Vector3(0, 9.65, 0), Vector3(13, 3.0, 10), roof_mat)
+	for tx: float in [-6.0, 6.0]:
+		for tz: float in [-4.5, 4.5]:
+			_cylinder(self, "Keep turret", Vector3(tx, 5.0, tz), 1.7, 10.0, stone, 10)
+			_cylinder(self, "Turret cone roof", Vector3(tx, 11.4, tz), 2.1, 2.8, roof_mat, 10, 0.15, false)
+	# Gatehouse on the south face with a heavy (locked) door and a clan banner.
+	_box(self, "Castle gatehouse", Vector3(0, 2.75, 5.1), Vector3(4.5, 5.5, 1.2), stone)
+	_box(self, "Castle door", Vector3(0, 1.6, 5.78), Vector3(1.8, 3.2, 0.15), wood_dark, false)
+	_box(self, "Castle door step", Vector3(0, 0.09, 6.15), Vector3(2.6, 0.18, 0.9), pale_stone, false)
+	_box(self, "Clan banner", Vector3(0, 4.35, 5.78), Vector3(1.2, 1.8, 0.08), _mat(Color(0.55, 0.12, 0.10)), false)
+	for wx: float in [-3.8, 3.8]:
+		_box(self, "Keep window", Vector3(wx, 5.6, 4.56), Vector3(0.9, 1.3, 0.1), window_mat, false)
+		_box(self, "Keep window", Vector3(wx, 5.6, -4.56), Vector3(0.9, 1.3, 0.1), window_mat, false)
+		_box(self, "Keep window", Vector3(6.06, 5.6, wx * 0.6), Vector3(0.1, 1.3, 0.9), window_mat, false)
+		_box(self, "Keep window", Vector3(-6.06, 5.6, wx * 0.6), Vector3(0.1, 1.3, 0.9), window_mat, false)
+
+func _build_village_walls() -> void:
+	var stone: StandardMaterial3D = _mat(Color(0.43, 0.43, 0.40))
+	var pale_stone: StandardMaterial3D = _mat(Color(0.59, 0.56, 0.48))
+	var roof_mat: StandardMaterial3D = _mat(Color(0.28, 0.16, 0.12))
+	var wood_dark: StandardMaterial3D = _mat(Color(0.22, 0.14, 0.09))
+	var wall_h: float = 5.0
+	var wall_t: float = 1.4
+	var half: float = WALL_HALF
+	var span: float = half * 2.0 + wall_t
+
+	# North, west and east walls (full runs).
+	_box(self, "North village wall", Vector3(0, wall_h * 0.5, -half), Vector3(span, wall_h, wall_t), stone)
+	_box(self, "West village wall", Vector3(-half, wall_h * 0.5, 0), Vector3(wall_t, wall_h, span), stone)
+	_box(self, "East village wall", Vector3(half, wall_h * 0.5, 0), Vector3(wall_t, wall_h, span), stone)
+	# South wall in two segments, leaving a 6 m gate opening in the middle.
+	var gate_half_gap: float = 3.0
+	var seg_len: float = (half + wall_t * 0.5) - gate_half_gap
+	var seg_center: float = gate_half_gap + seg_len * 0.5
+	_box(self, "South village wall left", Vector3(-seg_center, wall_h * 0.5, half), Vector3(seg_len, wall_h, wall_t), stone)
+	_box(self, "South village wall right", Vector3(seg_center, wall_h * 0.5, half), Vector3(seg_len, wall_h, wall_t), stone)
+
+	# Battlements along the wall tops.
+	var bx: float = -half + 2.0
+	while bx <= half - 2.0:
+		_box(self, "North battlement", Vector3(bx, wall_h + 0.35, -half), Vector3(1.4, 0.7, 0.6), pale_stone, false)
+		_box(self, "West battlement", Vector3(-half, wall_h + 0.35, bx), Vector3(0.6, 0.7, 1.4), pale_stone, false)
+		_box(self, "East battlement", Vector3(half, wall_h + 0.35, bx), Vector3(0.6, 0.7, 1.4), pale_stone, false)
+		if absf(bx) > 6.0:
+			_box(self, "South battlement", Vector3(bx, wall_h + 0.35, half), Vector3(1.4, 0.7, 0.6), pale_stone, false)
+		bx += 3.0
+
+	# Corner towers.
+	for cx: float in [-half, half]:
+		for cz: float in [-half, half]:
+			_cylinder(self, "Corner tower", Vector3(cx, 3.75, cz), 2.4, 7.5, pale_stone, 12)
+			_cylinder(self, "Corner tower roof", Vector3(cx, 8.75, cz), 2.9, 2.5, roof_mat, 12, 0.2, false)
+
+	# Gatehouse: flanking towers, a lintel beam over the opening, doors opened flat inside.
+	for gx: float in [-4.3, 4.3]:
+		_cylinder(self, "Gate tower", Vector3(gx, 3.5, half), 1.9, 7.0, pale_stone, 12)
+		_cylinder(self, "Gate tower roof", Vector3(gx, 8.2, half), 2.3, 2.4, roof_mat, 12, 0.15, false)
+	_box(self, "Gatehouse lintel", Vector3(0, 5.7, half), Vector3(10.5, 1.4, 2.2), pale_stone)
+	_box(self, "Open gate door left", Vector3(-4.7, 1.8, half - 0.85), Vector3(3.0, 3.6, 0.18), wood_dark)
+	_box(self, "Open gate door right", Vector3(4.7, 1.8, half - 0.85), Vector3(3.0, 3.6, 0.18), wood_dark)
 
 func _build_world() -> void:
 	var grass: StandardMaterial3D = _mat(Color(0.22, 0.36, 0.20))
-	var meadow: StandardMaterial3D = _mat(Color(0.34, 0.44, 0.24))
+	var dirt: StandardMaterial3D = _mat(Color(0.45, 0.38, 0.27))
+	var road_mat: StandardMaterial3D = _mat(Color(0.52, 0.44, 0.31))
 	var stone: StandardMaterial3D = _mat(Color(0.43, 0.43, 0.40))
-	var pale_stone: StandardMaterial3D = _mat(Color(0.59, 0.56, 0.48))
-	var roof: StandardMaterial3D = _mat(Color(0.28, 0.16, 0.12))
-	var wood: StandardMaterial3D = _mat(Color(0.30, 0.20, 0.12))
+	var roof_mat: StandardMaterial3D = _mat(Color(0.28, 0.16, 0.12))
+	var wood: StandardMaterial3D = _mat(Color(0.36, 0.25, 0.15))
 	var pine: StandardMaterial3D = _mat(Color(0.10, 0.23, 0.17))
 	var water: StandardMaterial3D = _mat(Color(0.10, 0.31, 0.38), 0.25)
 	var snow: StandardMaterial3D = _mat(Color(0.82, 0.85, 0.82))
-	_box(self, "Endless green valley", Vector3(0, -1.1, 0), Vector3(220, 2, 220), grass)
-	_box(self, "Broad fjord", Vector3(0, -0.02, -27), Vector3(100, 0.18, 15), water)
-	# A broad, gentle rise supports the enlarged fortress while keeping its approaches walkable.
-	_sphere(self, "Castle hill", Vector3(0, 0.7, 3), Vector3(22, 2.5, 18), meadow)
-	_box(self, "Fortress foundation", Vector3(0, 1.65, 4.95), Vector3(46.2, 2.0, 37.95), stone)
-	# Raised terrain mound supports the complete fortress footprint.
-	_sphere(self, "Fortress earth mound", Vector3(0, -5.7, 5), Vector3(27, 7.0, 24), meadow)
-	# Main keep and enclosing curtain wall.
-	_box(self, "North curtain wall", Vector3(0, 7.05, -8.55), Vector3(42.9, 8.8, 2.31), stone)
-	_box(self, "South curtain wall", Vector3(0, 7.05, 24.45), Vector3(42.9, 8.8, 2.31), stone)
-	_box(self, "East curtain wall", Vector3(20.3, 7.05, 7.95), Vector3(2.31, 8.8, 31.35), stone)
-	_box(self, "West curtain wall", Vector3(-20.3, 7.05, 7.95), Vector3(2.31, 8.8, 31.35), stone)
-	_box(self, "Front lower curtain wall left", Vector3(-13, 3.9, 24.45), Vector3(16.9, 7.5, 2.31), stone)
-	_box(self, "Front lower curtain wall right", Vector3(13, 3.9, 24.45), Vector3(16.9, 7.5, 2.31), stone)
-	_box(self, "Rear lower curtain wall", Vector3(0, 3.9, -8.55), Vector3(42.9, 7.5, 2.31), stone)
-	_box(self, "East lower curtain wall", Vector3(20.3, 3.9, 7.95), Vector3(2.31, 7.5, 31.35), stone)
-	_box(self, "West lower curtain wall", Vector3(-20.3, 3.9, 7.95), Vector3(2.31, 7.5, 31.35), stone)
-	_box(self, "Castle ground-level foundation", Vector3(0, -0.35, 4.95), Vector3(46.2, 1.3, 37.95), stone)
-	_box(self, "Fortress retaining hill", Vector3(0, -3.5, 5), Vector3(48, 7.0, 40), meadow)
-	_box(self, "Fortress raised soil", Vector3(0, 0.7, 4.95), Vector3(46.0, 1.4, 37.7), meadow)
-	_box(self, "Castle lower front left", Vector3(-13, 0.15, 24.45), Vector3(16.9, 4.0, 2.31), stone)
-	_box(self, "Castle lower front right", Vector3(13, 0.15, 24.45), Vector3(16.9, 4.0, 2.31), stone)
-	_box(self, "Castle lower back wall", Vector3(0, 0.15, -8.55), Vector3(42.9, 4.0, 2.31), stone)
-	_box(self, "Castle lower east wall", Vector3(20.3, 0.15, 7.95), Vector3(2.31, 4.0, 31.35), stone)
-	_box(self, "Castle lower west wall", Vector3(-20.3, 0.15, 7.95), Vector3(2.31, 4.0, 31.35), stone)
-	_box(self, "Castle lower front left", Vector3(-13, 3.0, 24.45), Vector3(16.9, 4.0, 2.31), stone)
-	_box(self, "Castle lower front right", Vector3(13, 3.0, 24.45), Vector3(16.9, 4.0, 2.31), stone)
-	_box(self, "Castle lower back wall", Vector3(0, 3.0, -8.55), Vector3(42.9, 4.0, 2.31), stone)
-	_box(self, "Castle lower east wall", Vector3(20.3, 3.0, 7.95), Vector3(2.31, 4.0, 31.35), stone)
-	_box(self, "Castle lower west wall", Vector3(-20.3, 3.0, 7.95), Vector3(2.31, 4.0, 31.35), stone)
-	_box(self, "Castle visual foundation base", Vector3(0, -0.45, 4.95), Vector3(46.2, 1.3, 37.95), stone)
-	_box(self, "Keep visual foundation base", Vector3(0, -0.45, 3.3), Vector3(21, 1.3, 18), pale_stone)
-	_box(self, "Castle tower base A", Vector3(-20.3, 0.0, -11.55), Vector3(9, 6.0, 9), stone)
-	_box(self, "Castle tower base B", Vector3(20.3, 0.0, -11.55), Vector3(9, 6.0, 9), stone)
-	_box(self, "Castle tower base C", Vector3(-20.3, 0.0, 21.45), Vector3(9, 6.0, 9), stone)
-	_box(self, "Castle tower base D", Vector3(20.3, 0.0, 21.45), Vector3(9, 6.0, 9), stone)
-	_box(self, "Great keep", Vector3(0, 9.275, 3.3), Vector3(19.8, 11.5, 16.5), pale_stone)
-	_box(self, "Keep roof", Vector3(0, 15.77, 3.3), Vector3(21.78, 1.99, 18.48), roof)
-	_box(self, "Open gateway clearance", Vector3(0, 2.4, 24.45), Vector3(9, 5.0, 2.5), grass)
-	_box(self, "Gate tower left", Vector3(-6.0, 9.5, 24.45), Vector3(5.0, 19.0, 5.0), pale_stone)
-	_box(self, "Gate tower right", Vector3(6.0, 9.5, 24.45), Vector3(5.0, 19.0, 5.0), pale_stone)
-	_box(self, "Castle approach path", Vector3(0, -0.02, -35), Vector3(8, 0.15, 75), meadow)
-	# Four huge corner towers, each capped by a steep conical roof.
-	for x: float in [-12.3, 12.3]:
-		for z: float in [-7.0, 13.0]:
-			_cylinder(self, "Round watchtower", Vector3(x * 1.65, 9.5, z * 1.65), 5.2, 19.0, pale_stone, 12)
-			_cylinder(self, "Tower roof", Vector3(x * 1.65, 20.225, z * 1.65), 6.02, 6.6, roof, 12, 0.08)
-	# Additional tall central towers and crenellations.
-	for x: float in [-5.2, 5.2]:
-		_cylinder(self, "Keep turret", Vector3(x * 1.65, 19.31, 3.3), 2.97, 11.55, stone, 10)
-		_cylinder(self, "Turret cap", Vector3(x * 1.65, 26.075, 3.3), 3.465, 5.775, roof, 10, 0.05)
-	for x: float in range(-11, 12, 2):
-		_box(self, "North battlement", Vector3(x, 9.45, -7), Vector3(0.8, 1.0, 1.5), pale_stone)
-		_box(self, "South battlement", Vector3(x, 9.45, 13), Vector3(0.8, 1.0, 1.5), pale_stone)
-	for z: float in range(-5, 13, 2):
-		_box(self, "East battlement", Vector3(12.3, 9.45, z), Vector3(1.5, 1.0, 0.8), pale_stone)
-		_box(self, "West battlement", Vector3(-12.3, 9.45, z), Vector3(1.5, 1.0, 0.8), pale_stone)
-	_box(self, "Gatehouse", Vector3(0, 6.95, 21.6), Vector3(11.55, 4.2, 4.95), pale_stone)
-	_box(self, "Dark gate", Vector3(0, 3.6, 24.34), Vector3(5.61, 4.0, 0.5), wood)
-	_box(self, "Gate arch", Vector3(0, 10.0, 24.4), Vector3(8, 2, 4), pale_stone)
-	_box(self, "Castle outer earth bank", Vector3(0, -0.8, 5), Vector3(50, 2.0, 42), meadow)
-	# Distant mountain ridges and snow-capped peaks.
-	for i: int in range(9):
-		var x: float = -65.0 + float(i) * 16.0
-		var z: float = -58.0 - float(i % 3) * 5.0
-		var peak_height: float = 24.0 + float((i * 7) % 13)
-		_cylinder(self, "Distant mountain", Vector3(x, peak_height * 0.36, z), 17.0, peak_height, stone, 7, 0.6)
-		_cylinder(self, "Snow peak", Vector3(x, peak_height * 0.79, z), 7.0, peak_height * 0.38, snow, 7, 0.2)
-	# Evergreen woodland around the approach and valley edges.
-	for i: int in range(42):
+
+	# Ground the whole map stands on (top surface at y = 0).
+	_box(self, "Ground", Vector3(0, -1.0, 0), Vector3(240, 2, 240), grass)
+	# Village plaza and roads (visual layers, no collision).
+	_box(self, "Village plaza", Vector3(0, 0.025, 2), Vector3(40, 0.09, 34), dirt, false)
+	_box(self, "Main road", Vector3(0, 0.05, 15.5), Vector3(5, 0.12, 21), road_mat, false)
+	_box(self, "Cross road", Vector3(0, 0.05, 0), Vector3(44, 0.11, 5), road_mat, false)
+	_box(self, "Road beyond the gate", Vector3(0, 0.05, 51), Vector3(5, 0.12, 50), road_mat, false)
+	# Northern lake outside the walls.
+	_box(self, "Northern lake", Vector3(0, 0.02, -58), Vector3(110, 0.1, 16), water, false)
+
+	# Castle in the very center of the village.
+	_build_castle()
+	# Fortress walls around the village, big south gate.
+	_build_village_walls()
+
+	# Neighbors' wooden houses: doors locked, you cannot enter these.
+	var closed_houses: Array = [
+		[Vector2(-17, -8), 6.0, 5.0, 3.0],
+		[Vector2(17, -8), 6.0, 5.0, 3.0],
+		[Vector2(-18, 7), 5.5, 4.8, 2.9],
+		[Vector2(18, 7), 5.5, 4.8, 2.9],
+		[Vector2(-9, -17), 6.0, 5.0, 3.1],
+		[Vector2(9, -17), 6.0, 5.0, 3.1],
+		[Vector2(-18, -18), 5.5, 5.0, 3.0],
+		[Vector2(18, -18), 5.5, 5.0, 3.0],
+		[Vector2(14, 18), 6.0, 5.0, 3.0],
+	]
+	for entry: Array in closed_houses:
+		var c: Vector2 = entry[0] as Vector2
+		_create_house(c, float(entry[1]), float(entry[2]), float(entry[3]), false)
+
+	# Your own old house in the south-west of the village: enterable, you spawn here.
+	_create_house(OWN_HOME_CENTER, OWN_HOME_SIZE.x, OWN_HOME_SIZE.y, 3.1, true)
+
+	# Village well on the square south-east of the castle.
+	_cylinder(self, "Well", Vector3(7, 0.55, 10), 1.0, 1.1, stone, 10)
+	_box(self, "Well post left", Vector3(6.1, 1.7, 10), Vector3(0.18, 2.4, 0.18), wood)
+	_box(self, "Well post right", Vector3(7.9, 1.7, 10), Vector3(0.18, 2.4, 0.18), wood)
+	_prism_roof(self, "Well roof", Vector3(7, 3.2, 10), Vector3(2.6, 0.9, 1.8), roof_mat)
+	_box(self, "Well bucket", Vector3(7, 1.35, 10), Vector3(0.45, 0.4, 0.45), wood, false)
+
+	# A few barrels and crates around the village.
+	var barrel_spots: Array[Vector3] = [Vector3(-11, 0.45, 6), Vector3(11.5, 0.45, -12), Vector3(-12, 0.45, -13), Vector3(12, 0.45, 14)]
+	for spot: Vector3 in barrel_spots:
+		_cylinder(self, "Barrel", spot, 0.45, 0.9, wood, 10)
+	_box(self, "Crate", Vector3(-11.5, 0.4, 9), Vector3(0.8, 0.8, 0.8), wood)
+	_box(self, "Crate", Vector3(13, 0.4, 12.5), Vector3(0.8, 0.8, 0.8), wood)
+
+	# Trees: a few inside the village corners, forest outside the walls.
+	var village_trees: Array[Vector3] = [Vector3(-22, 0, -21), Vector3(22, 0, 20), Vector3(-22, 0, 12), Vector3(21, 0, -13)]
+	for tp: Vector3 in village_trees:
+		_tree(self, tp, 5.0, wood, pine)
+	for i: int in range(46):
 		var angle: float = float(i) * 2.399
-		var radius: float = 30.0 + float((i * 17) % 37)
+		var radius: float = 36.0 + float((i * 13) % 45)
 		var pos: Vector3 = Vector3(cos(angle) * radius, 0, sin(angle) * radius + 6.0)
-		if absf(pos.x) > 17.0 or absf(pos.z - 3.0) > 18.0:
-			_tree(self, pos, 4.5 + float(i % 4), wood, pine)
-	# Longhouse village by the fjord.
-	for i: int in range(7):
-		var x: float = -28.0 + float(i) * 9.0
-		var z: float = -15.0 - float(i % 2) * 5.0
-		_box(self, "Longhouse", Vector3(x, 1.3, z), Vector3(6, 2.6, 4), wood)
-		_box(self, "Longhouse roof", Vector3(x, 3.0, z), Vector3(6.8, 0.55, 4.8), roof)
-	# Dramatic northern daylight and a broad establishing camera.
+		if absf(pos.x) < 30.0 and absf(pos.z) < 30.0:
+			continue
+		if absf(pos.x) < 7.0 and pos.z > 20.0:
+			continue
+		_tree(self, pos, 4.5 + float(i % 4), wood, pine)
+
+	# Distant snow-capped mountains ringing the valley (gap at the south road).
+	for i: int in range(10):
+		var ang: float = float(i) * TAU / 10.0 + 0.3
+		var mpos: Vector3 = Vector3(cos(ang) * 88.0, 0, sin(ang) * 88.0)
+		if mpos.z > 30.0 and absf(mpos.x) < 16.0:
+			continue
+		var peak_h: float = 20.0 + float((i * 7) % 13)
+		_cylinder(self, "Distant mountain", Vector3(mpos.x, peak_h * 0.5 - 1.0, mpos.z), 15.0, peak_h, stone, 7, 0.8, false)
+		_cylinder(self, "Snow peak", Vector3(mpos.x, peak_h - 2.5, mpos.z), 5.5, 6.0, snow, 7, 0.3, false)
+
+	# Northern daylight.
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.name = "Northern sunlight"
 	sun.rotation_degrees = Vector3(-48, -28, 0)
@@ -232,10 +369,3 @@ func _build_world() -> void:
 	env.ambient_light_energy = 0.65
 	environment.environment = env
 	add_child(environment)
-	var camera: Camera3D = Camera3D.new()
-	camera.name = "Valley overlook"
-	camera.position = Vector3(0, 1.62, 28)
-	camera.current = false
-	camera.fov = 55.0
-	add_child(camera)
-	camera.look_at(Vector3(0, 10, 3), Vector3.UP)
